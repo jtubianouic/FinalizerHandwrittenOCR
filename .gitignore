@@ -1,1 +1,3 @@
 .venv
+trocr_handwriting_results/*
+final_custom_trocr_model/*
