@@ -113,23 +113,26 @@ trainer = Seq2SeqTrainer(
     compute_metrics=compute_metrics,
 )
 
-# 7. EXECUTE FINE-TUNING
-print("--- Starting Fine-Tuning Execution ---")
-train_result = trainer.train()
-
-# --- SAVE THE EVALUATION METRICS HISTOGRAM ---
-# This extracts the logs (loss, learning rate, CER per epoch)
-history = trainer.state.log_history
-
-# Save to a JSON file so students can parse it for graphs
-log_file_path = "./final_custom_trocr_model/training_metrics.json"
-with open(log_file_path, "w") as f:
-    json.dump(history, f, indent=4)
-
-print(f"Training metrics history successfully saved to {log_file_path}!")
 
 
-# 8. SAVE CHECKPOINT
-model.save_pretrained("./final_custom_trocr_model")
-processor.save_pretrained("./final_custom_trocr_model")
-print("Model fine-tuned successfully and saved locally!")
+if __name__ == "__main__":
+    # 7. EXECUTE FINE-TUNING
+    print("--- Starting Fine-Tuning Execution ---")
+    train_result = trainer.train()
+
+    # --- SAVE THE EVALUATION METRICS HISTOGRAM ---
+    # This extracts the logs (loss, learning rate, CER per epoch)
+    history = trainer.state.log_history
+
+    # Save to a JSON file so students can parse it for graphs
+    log_file_path = "./final_custom_trocr_model/training_metrics.json"
+    with open(log_file_path, "w") as f:
+        json.dump(history, f, indent=4)
+
+    print(f"Training metrics history successfully saved to {log_file_path}!")
+
+
+    # 8. SAVE CHECKPOINT
+    model.save_pretrained("./final_custom_trocr_model")
+    processor.save_pretrained("./final_custom_trocr_model")
+    print("Model fine-tuned successfully and saved locally!")
