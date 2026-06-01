@@ -1,4 +1,5 @@
 import os
+import numpy as np
 import pandas as pd
 from PIL import Image
 import torch
@@ -6,10 +7,14 @@ from torch.utils.data import Dataset
 from transformers import TrOCRProcessor, VisionEncoderDecoderModel, Seq2SeqTrainer, Seq2SeqTrainingArguments
 import json
 import evaluate
+import logging
 
 torch.cuda.empty_cache()
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
+
+# Removal of noisy missing dependency for fine tuning
+logging.getLogger("transformers.modeling_utils").setLevel(logging.ERROR)
 
 # Core Low-Compute Hyperparameters
 BATCH_SIZE = 4            # Low batch size guarantees no 8GB Out-Of-Memory (OOM) errors
@@ -65,13 +70,21 @@ model.config.vocab_size = model.config.decoder.vocab_size
 def compute_metrics(pred):
     labels_ids = pred.label_ids
     pred_ids = pred.predictions
+    
+    if isinstance(pred_ids, tuple):
+        pred_ids = pred_ids[0]
+        
+    if len(pred_ids.shape) == 3:
+        pred_ids = np.argmax(pred_ids, axis=-1)
+        
+    pred_ids = np.where(pred_ids != -100, pred_ids, processor.tokenizer.pad_token_id)
+    labels_ids = np.where(labels_ids != -100, labels_ids, processor.tokenizer.pad_token_id)
 
     # 1. Decode predicted token IDs back into text strings
     pred_str = processor.batch_decode(pred_ids, skip_special_tokens=True)
 
     # 2. Replace the -100 padding tokens we used earlier back to the pad_token_id
     # so the tokenizer can decode the ground truth correctly
-    labels_ids[labels_ids == -100] = processor.tokenizer.pad_token_id
     label_str = processor.batch_decode(labels_ids, skip_special_tokens=True)
 
     # 3. Compute the Character Error Rate
